@@ -4,7 +4,7 @@ import {Disclosure} from '@headlessui/react';
 import {Suspense, useEffect, useMemo} from 'react';
 import {CartForm} from '@shopify/hydrogen';
 
-import {type LayoutQuery} from 'storefrontapi.generated';
+import favicon from '~/assets/favicon.svg';
 import {Text, Heading, Section} from '~/components/Text';
 import {Link} from '~/components/Link';
 import {Cart} from '~/components/Cart';
@@ -31,7 +31,20 @@ import type {RootLoader} from '~/root';
 
 type LayoutProps = {
   children: React.ReactNode;
-  layout?: LayoutQuery & {
+  layout?: {
+    shop?: {
+      name: string;
+      brand?: {
+        logo?: {
+          image?: {
+            url: string;
+            altText?: string | null;
+            width?: number | null;
+            height?: number | null;
+          } | null;
+        } | null;
+      } | null;
+    };
     headerMenu?: EnhancedMenu | null;
     footerMenu?: EnhancedMenu | null;
   };
@@ -39,6 +52,9 @@ type LayoutProps = {
 
 export function PageLayout({children, layout}: LayoutProps) {
   const {headerMenu, footerMenu} = layout || {};
+  const title = layout?.shop?.name;
+  const logo = layout?.shop?.brand?.logo?.image;
+
   return (
     <>
       <div className="flex flex-col min-h-screen">
@@ -47,19 +63,27 @@ export function PageLayout({children, layout}: LayoutProps) {
             Skip to content
           </a>
         </div>
-        {headerMenu && layout?.shop.name && (
-          <Header title={layout.shop.name} menu={headerMenu} />
-        )}
+        {title ? (
+          <Header title={title} logo={logo} menu={headerMenu ?? undefined} />
+        ) : null}
         <main role="main" id="mainContent" className="flex-grow">
           {children}
         </main>
       </div>
-      {footerMenu && <Footer menu={footerMenu} />}
+      <Footer menu={footerMenu ?? undefined} />
     </>
   );
 }
 
-function Header({title, menu}: {title: string; menu?: EnhancedMenu}) {
+function Header({
+  title,
+  logo,
+  menu,
+}: {
+  title: string;
+  logo?: {url: string; altText?: string | null; width?: number | null; height?: number | null} | null;
+  menu?: EnhancedMenu;
+}) {
   const isHome = useIsHomePath();
 
   const {
@@ -91,12 +115,14 @@ function Header({title, menu}: {title: string; menu?: EnhancedMenu}) {
       <DesktopHeader
         isHome={isHome}
         title={title}
-        menu={menu}
+        logo={logo}
+        menu={menu ?? undefined}
         openCart={openCart}
       />
       <MobileHeader
         isHome={isHome}
         title={title}
+        logo={logo}
         openCart={openCart}
         openMenu={openMenu}
       />
@@ -171,11 +197,13 @@ function MenuMobileNav({
 
 function MobileHeader({
   title,
+  logo,
   isHome,
   openCart,
   openMenu,
 }: {
   title: string;
+  logo?: {url: string; altText?: string | null; width?: number | null; height?: number | null} | null;
   isHome: boolean;
   openCart: () => void;
   openMenu: () => void;
@@ -229,12 +257,7 @@ function MobileHeader({
         className="flex items-center self-stretch leading-[3rem] md:leading-[4rem] justify-center flex-grow w-full h-full"
         to="/"
       >
-        <Heading
-          className="font-bold text-center leading-none"
-          as={isHome ? 'h1' : 'h2'}
-        >
-          {title}
-        </Heading>
+        <BrandMark title={title} logo={logo} heading={isHome ? 'h1' : 'h2'} />
       </Link>
 
       <div className="flex items-center justify-end w-full gap-4">
@@ -250,11 +273,13 @@ function DesktopHeader({
   menu,
   openCart,
   title,
+  logo,
 }: {
   isHome: boolean;
   openCart: () => void;
   menu?: EnhancedMenu;
   title: string;
+  logo?: {url: string; altText?: string | null; width?: number | null; height?: number | null} | null;
 }) {
   const params = useParams();
   const {y} = useWindowScroll();
@@ -270,8 +295,8 @@ function DesktopHeader({
       } hidden h-nav lg:flex items-center sticky transition duration-300 backdrop-blur-lg z-40 top-0 justify-between w-full leading-none gap-8 px-12 py-8`}
     >
       <div className="flex gap-12">
-        <Link className="font-bold" to="/" prefetch="intent">
-          {title}
+        <Link className="flex items-center font-bold min-h-[2rem]" to="/" prefetch="intent">
+          <BrandMark title={title} logo={logo} />
         </Link>
         <nav className="flex gap-8">
           {/* Top level menu items */}
@@ -318,6 +343,43 @@ function DesktopHeader({
         <CartCount isHome={isHome} openCart={openCart} />
       </div>
     </header>
+  );
+}
+
+function BrandMark({
+  title,
+  logo,
+  heading = 'div',
+}: {
+  title: string;
+  logo?: {url: string; altText?: string | null; width?: number | null; height?: number | null} | null;
+  heading?: 'h1' | 'h2' | 'div';
+}) {
+  if (logo?.url) {
+    return (
+      <img
+        src={logo.url}
+        alt={logo.altText || title}
+        width={logo.width || undefined}
+        height={logo.height || undefined}
+        className="block w-auto max-w-[160px] max-h-10 object-contain"
+      />
+    );
+  }
+
+  return (
+    <Heading
+      className="font-bold text-center leading-none flex items-center gap-2"
+      as={heading}
+    >
+      <img
+        src={favicon}
+        alt=""
+        aria-hidden="true"
+        className="block w-6 h-6 object-contain"
+      />
+      {title}
+    </Heading>
   );
 }
 

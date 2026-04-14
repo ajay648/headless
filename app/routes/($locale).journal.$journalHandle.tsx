@@ -14,7 +14,7 @@ import {routeHeaders} from '~/data/cache';
 
 import styles from '../styles/custom-font.css?url';
 
-const BLOG_HANDLE = 'journal';
+const DEFAULT_BLOG_HANDLE = 'journal';
 
 export const headers = routeHeaders;
 
@@ -27,13 +27,30 @@ export async function loader({request, params, context}: LoaderFunctionArgs) {
 
   invariant(params.journalHandle, 'Missing journal handle');
 
-  const {blog} = await context.storefront.query(ARTICLE_QUERY, {
+  let {blog} = await context.storefront.query(ARTICLE_QUERY, {
     variables: {
-      blogHandle: BLOG_HANDLE,
+      blogHandle: DEFAULT_BLOG_HANDLE,
       articleHandle: params.journalHandle,
       language,
     },
   });
+
+  if (!blog?.articleByHandle) {
+    const fallback = await context.storefront.query(FALLBACK_BLOG_HANDLE_QUERY, {
+      variables: {language},
+    });
+    const fallbackHandle = fallback.blogs?.nodes?.[0]?.handle;
+    if (fallbackHandle) {
+      const fallbackArticle = await context.storefront.query(ARTICLE_QUERY, {
+        variables: {
+          blogHandle: fallbackHandle,
+          articleHandle: params.journalHandle,
+          language,
+        },
+      });
+      blog = fallbackArticle.blog;
+    }
+  }
 
   if (!blog?.articleByHandle) {
     throw new Response(null, {status: 404});
@@ -111,6 +128,16 @@ const ARTICLE_QUERY = `#graphql
           description
           title
         }
+      }
+    }
+  }
+`;
+
+const FALLBACK_BLOG_HANDLE_QUERY = `#graphql
+  query FallbackBlogHandle($language: LanguageCode) @inContext(language: $language) {
+    blogs(first: 1) {
+      nodes {
+        handle
       }
     }
   }

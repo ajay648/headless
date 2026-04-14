@@ -1,0 +1,907 @@
+{% comment %}
+  Email Readings Banner Section with Slider
+  Dynamic content, responsive design, mobile/desktop font size controls
+  Compatible with Shopify Dawn theme
+{% endcomment %}
+
+<style>
+  .email-readings-slider {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .email-readings-slider-wrapper {
+    display: flex;
+    transition: transform 0.5s ease-in-out;
+  }
+
+  .email-readings-slider-wrapper .email-readings-slide {
+    min-width: 100%;
+    flex-shrink: 0;
+  }
+
+  .email-readings-slider-nav {
+    position: absolute;
+    top: 50%;
+    width: 100%;
+    transform: translateY(-50%);
+    display: flex;
+    justify-content: space-between;
+    padding: 0 20px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .email-readings-slider-nav button {
+    pointer-events: all;
+    background: rgba(255, 255, 255, 0.3);
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    color: white;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    transition: all 0.3s ease;
+    font-weight: bold;
+  }
+
+  .email-readings-slider-nav button:hover {
+    background: rgba(255, 255, 255, 0.5);
+    border-color: rgba(255, 255, 255, 0.9);
+    transform: scale(1.1);
+  }
+
+  .email-readings-slider-dots {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px 0;
+    position: absolute;
+    bottom: 20px;
+    width: 100%;
+    z-index: 10;
+  }
+
+  .email-readings-slider-dots button {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .email-readings-slider-dots button.active {
+    background: white;
+    border-color: white;
+  }
+
+  #email-readings-{{ section.id }} {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    min-height: {{ section.settings.section_height_desktop }}px;
+    display: flex;
+    align-items: center;
+    background-color: {{ section.settings.overlay_color }};
+  }
+
+  #email-readings-{{ section.id }} .er-bg-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: {{ section.settings.image_position }};
+    display: block;
+  }
+
+  #email-readings-{{ section.id }} .er-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      {{ section.settings.overlay_direction }}deg,
+      {{ section.settings.overlay_color }} {{ section.settings.overlay_start }}%,
+      transparent {{ section.settings.overlay_end }}%
+    );
+    opacity: {{ section.settings.overlay_opacity | divided_by: 100.0 }};
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  #email-readings-{{ section.id }} .er-content {
+    position: relative;
+    z-index: 2;
+    padding: {{ section.settings.padding_top_desktop }}px {{ section.settings.padding_sides_desktop }}px {{ section.settings.padding_bottom_desktop }}px;
+    max-width: {{ section.settings.content_max_width }}px;
+    {% if section.settings.content_alignment == 'center' %}
+      margin: 0 auto;
+      text-align: center;
+    {% elsif section.settings.content_alignment == 'right' %}
+      margin-left: auto;
+      text-align: right;
+    {% else %}
+      margin-right: auto;
+      text-align: left;
+    {% endif %}
+  }
+
+  #email-readings-{{ section.id }} .er-eyebrow {
+    display: {% if section.settings.show_eyebrow %}block{% else %}none{% endif %};
+    font-size: {{ section.settings.eyebrow_size_desktop }}px;
+    font-weight: {{ section.settings.eyebrow_weight }};
+    color: {{ section.settings.eyebrow_color }};
+    letter-spacing: {{ section.settings.eyebrow_letter_spacing }}em;
+    text-transform: {{ section.settings.eyebrow_transform }};
+    margin-bottom: {{ section.settings.eyebrow_spacing }}px;
+  }
+
+  #email-readings-{{ section.id }} .er-heading {
+    font-weight: {{ section.settings.heading_font.weight }};
+    font-size: {{ section.settings.heading_size_desktop }}px;
+    line-height: {{ section.settings.heading_line_height }};
+    letter-spacing: {{ section.settings.heading_letter_spacing }}em;
+    margin: 0 0 {{ section.settings.heading_margin_bottom }}px;
+    display: block;
+  }
+
+  /* Solid color heading */
+  {% if section.settings.heading_style == 'solid' %}
+  #email-readings-{{ section.id }} .er-heading {
+    color: {{ section.settings.heading_color }};
+  }
+  {% endif %}
+
+  /* Gradient text effect */
+  {% if section.settings.heading_style == 'gradient' %}
+  #email-readings-{{ section.id }} .er-heading {
+    background: linear-gradient({{ section.settings.gradient_angle }}deg, {{ section.settings.gradient_color_1 }}, {{ section.settings.gradient_color_2 }});
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  {% endif %}
+
+  /* Mobile responsive */
+  @media (max-width: 768px) {
+    #email-readings-{{ section.id }} {
+      min-height: {{ section.settings.section_height_mobile }}px;
+    }
+
+    #email-readings-{{ section.id }} .er-content {
+      padding: {{ section.settings.padding_top_mobile }}px {{ section.settings.padding_sides_mobile }}px {{ section.settings.padding_bottom_mobile }}px;
+    }
+
+    #email-readings-{{ section.id }} .er-eyebrow {
+      font-size: {{ section.settings.eyebrow_size_mobile }}px;
+    }
+
+    #email-readings-{{ section.id }} .er-heading {
+      font-size: {{ section.settings.heading_size_mobile }}px;
+    }
+
+    #email-readings-{{ section.id }} .er-subheading {
+      font-size: {{ section.settings.subheading_size_mobile }}px;
+    }
+
+    #email-readings-{{ section.id }} .er-buttons {
+      flex-direction: {% if section.settings.btn_full_width_mobile %}column{% else %}row{% endif %};
+    }
+  }
+</style>
+
+<div class="email-readings-slider" id="email-readings-slider-{{ section.id }}">
+  <div class="email-readings-slider-wrapper" id="slider-wrapper-{{ section.id }}">
+    {% for i in (1..section.settings.slider_count) %}
+      <div class="email-readings-slide" id="email-readings-{{ section.id }}">
+        {% if section.settings.background_image %}
+          <img src="{{ section.settings.background_image | image_url: width: 1920 }}" alt="{{ section.settings.background_image.alt }}" class="er-bg-image">
+        {% endif %}
+
+        <div class="er-overlay"></div>
+
+        <div class="er-content">
+          {% if section.settings.show_eyebrow %}
+            <div class="er-eyebrow">{{ section.settings.eyebrow }}</div>
+          {% endif %}
+
+          {% if section.settings.heading_style == 'solid' or section.settings.heading_style == 'gradient' %}
+            {% case section.settings.heading_tag %}
+              {% when 'h1' %}
+                <h1 class="er-heading">{{ section.settings.heading }}</h1>
+              {% when 'h2' %}
+                <h2 class="er-heading">{{ section.settings.heading }}</h2>
+              {% when 'h3' %}
+                <h3 class="er-heading">{{ section.settings.heading }}</h3>
+              {% else %}
+                <p class="er-heading">{{ section.settings.heading }}</p>
+            {% endcase %}
+          {% endif %}
+
+          {% if section.settings.show_subheading %}
+            <div class="er-subheading" style="color: {{ section.settings.subheading_color }}; font-weight: {{ section.settings.subheading_weight }}; line-height: {{ section.settings.subheading_line_height }}; max-width: {{ section.settings.subheading_max_width }}px; margin: 0 auto {{ section.settings.subheading_margin_bottom }}px; font-size: {{ section.settings.subheading_size_desktop }}px;">
+              {{ section.settings.subheading }}
+            </div>
+          {% endif %}
+
+          {% if section.settings.show_button_1 or section.settings.show_button_2 %}
+            <div class="er-buttons" style="display: flex; gap: {{ section.settings.button_gap }}px; margin-top: {{ section.settings.buttons_margin_top }}px; justify-content: {% if section.settings.content_alignment == 'center' %}center{% elsif section.settings.content_alignment == 'right' %}flex-end{% else %}flex-start{% endif %};">
+              
+              {% if section.settings.show_button_1 %}
+                <a href="{{ section.settings.button_1_link }}" {% if section.settings.button_1_new_tab %}target="_blank"{% endif %} class="er-button-primary" style="padding: {{ section.settings.btn_padding_v }}px {{ section.settings.btn_padding_h }}px; border-radius: {{ section.settings.btn_border_radius }}px; background-color: {{ section.settings.btn_primary_bg_color }}; color: {{ section.settings.btn_primary_text_color }}; text-decoration: none; display: inline-block; font-size: {{ section.settings.btn_font_size_desktop }}px; text-align: center;">
+                  {{ section.settings.button_1_label }}
+                </a>
+              {% endif %}
+
+              {% if section.settings.show_button_2 %}
+                <a href="{{ section.settings.button_2_link }}" {% if section.settings.button_2_new_tab %}target="_blank"{% endif %} class="er-button-secondary" style="padding: {{ section.settings.btn_padding_v }}px {{ section.settings.btn_padding_h }}px; border-radius: {{ section.settings.btn_border_radius }}px; border: 2px solid {{ section.settings.btn_secondary_border_color }}; background-color: transparent; color: {{ section.settings.btn_secondary_text_color }}; text-decoration: none; display: inline-block; font-size: {{ section.settings.btn_font_size_desktop }}px; text-align: center;">
+                  {{ section.settings.button_2_label }}
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Navigation Arrows -->
+  <div class="email-readings-slider-nav">
+    <button id="slider-prev-{{ section.id }}" aria-label="Previous slide">❮</button>
+    <button id="slider-next-{{ section.id }}" aria-label="Next slide">❯</button>
+  </div>
+
+  <!-- Dot Indicators -->
+  {% if section.settings.slider_count > 1 %}
+    <div class="email-readings-slider-dots" id="slider-dots-{{ section.id }}">
+      {% for i in (1..section.settings.slider_count) %}
+        <button class="slider-dot {% if i == 1 %}active{% endif %}" data-slide="{{ i }}" aria-label="Go to slide {{ i }}"></button>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const sliderId = '{{ section.id }}';
+    const slider = document.getElementById('email-readings-slider-' + sliderId);
+    const wrapper = document.getElementById('slider-wrapper-' + sliderId);
+    const prevBtn = document.getElementById('slider-prev-' + sliderId);
+    const nextBtn = document.getElementById('slider-next-' + sliderId);
+    const dots = document.querySelectorAll('#slider-dots-' + sliderId + ' .slider-dot');
+    
+    let currentSlide = 0;
+    const totalSlides = {{ section.settings.slider_count }};
+
+    function showSlide(n) {
+      currentSlide = (n + totalSlides) % totalSlides;
+      wrapper.style.transform = 'translateX(-' + (currentSlide * 100) + '%)';
+      
+      // Update dots
+      dots.forEach((dot, index) => {
+        dot.classList.toggle('active', index === currentSlide);
+      });
+    }
+
+    prevBtn.addEventListener('click', () => showSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => showSlide(currentSlide + 1));
+
+    dots.forEach((dot, index) => {
+      dot.addEventListener('click', () => showSlide(index));
+    });
+
+    // Auto-slide if enabled
+    {% if section.settings.auto_slide %}
+      setInterval(() => showSlide(currentSlide + 1), {{ section.settings.auto_slide_speed }} * 1000);
+    {% endif %}
+  });
+</script>
+
+{% schema %}
+{
+  "name": "Email Readings Banner with Slider",
+  "target": "section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "🎠 Slider Settings"
+    },
+    {
+      "type": "range",
+      "id": "slider_count",
+      "label": "Number of Slides",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_slide",
+      "label": "Enable Auto-Slide",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "auto_slide_speed",
+      "label": "Auto-Slide Speed (seconds)",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "type": "image_picker",
+      "id": "background_image",
+      "label": "Background Image"
+    },
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "Image Position",
+      "default": "center",
+      "options": [
+        { "value": "top", "label": "Top" },
+        { "value": "center", "label": "Center" },
+        { "value": "bottom", "label": "Bottom" }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "🎨 Overlay"
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Overlay Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Overlay Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 40,
+      "unit": "%"
+    },
+    {
+      "type": "range",
+      "id": "overlay_direction",
+      "label": "Overlay Direction",
+      "min": 0,
+      "max": 360,
+      "step": 15,
+      "default": 180
+    },
+    {
+      "type": "range",
+      "id": "overlay_start",
+      "label": "Overlay Start %",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "overlay_end",
+      "label": "Overlay End %",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "type": "header",
+      "content": "👁️ Eyebrow"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_eyebrow",
+      "label": "Show Eyebrow",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow Text",
+      "default": "Discover Your Destiny"
+    },
+    {
+      "type": "color",
+      "id": "eyebrow_color",
+      "label": "Eyebrow Color",
+      "default": "#cccccc"
+    },
+    {
+      "type": "select",
+      "id": "eyebrow_transform",
+      "label": "Text Transform",
+      "default": "uppercase",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "eyebrow_weight",
+      "label": "Font Weight",
+      "default": "600",
+      "options": [
+        { "value": "400", "label": "Regular" },
+        { "value": "600", "label": "Semi Bold" },
+        { "value": "700", "label": "Bold" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "eyebrow_letter_spacing",
+      "label": "Letter Spacing",
+      "min": 0,
+      "max": 0.5,
+      "step": 0.05,
+      "unit": "em",
+      "default": 0.15
+    },
+    {
+      "type": "range",
+      "id": "eyebrow_spacing",
+      "label": "Space Below Eyebrow (px)",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "default": 12
+    },
+    {
+      "type": "header",
+      "content": "📝 Heading"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading Text",
+      "default": "Email Readings"
+    },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Heading HTML Tag",
+      "default": "h2",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "p", "label": "Paragraph" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "heading_style",
+      "label": "Heading Style",
+      "default": "solid",
+      "options": [
+        { "value": "solid", "label": "Solid Color" },
+        { "value": "gradient", "label": "Gradient" }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Heading Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "heading_size_desktop",
+      "label": "Heading Font Size – Desktop (px)",
+      "min": 24,
+      "max": 160,
+      "step": 2,
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "heading_size_mobile",
+      "label": "Heading Font Size – Mobile (px)",
+      "min": 20,
+      "max": 100,
+      "step": 2,
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "heading_line_height",
+      "label": "Line Height",
+      "min": 0.8,
+      "max": 2.0,
+      "step": 0.05,
+      "default": 1.1
+    },
+    {
+      "type": "range",
+      "id": "heading_letter_spacing",
+      "label": "Letter Spacing",
+      "min": -0.05,
+      "max": 0.2,
+      "step": 0.01,
+      "default": -0.01
+    },
+    {
+      "type": "range",
+      "id": "heading_margin_bottom",
+      "label": "Space Below Heading (px)",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "🌈 Gradient Colors"
+    },
+    {
+      "type": "color",
+      "id": "gradient_color_1",
+      "label": "Gradient Color 1",
+      "default": "#4f8ef7"
+    },
+    {
+      "type": "color",
+      "id": "gradient_color_2",
+      "label": "Gradient Color 2",
+      "default": "#9b59b6"
+    },
+    {
+      "type": "range",
+      "id": "gradient_angle",
+      "label": "Gradient Angle",
+      "min": 0,
+      "max": 360,
+      "step": 15,
+      "default": 90
+    },
+    {
+      "type": "header",
+      "content": "📄 Subheading"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_subheading",
+      "label": "Show Subheading",
+      "default": false
+    },
+    {
+      "type": "richtext",
+      "id": "subheading",
+      "label": "Subheading Text",
+      "default": "<p>Discover what the universe has in store for you.</p>"
+    },
+    {
+      "type": "color",
+      "id": "subheading_color",
+      "label": "Subheading Color",
+      "default": "#dddddd"
+    },
+    {
+      "type": "select",
+      "id": "subheading_weight",
+      "label": "Subheading Weight",
+      "default": "400",
+      "options": [
+        { "value": "300", "label": "Light" },
+        { "value": "400", "label": "Regular" },
+        { "value": "600", "label": "Semi Bold" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "subheading_size_desktop",
+      "label": "Subheading Font Size – Desktop (px)",
+      "min": 12,
+      "max": 40,
+      "step": 1,
+      "default": 18
+    },
+    {
+      "type": "range",
+      "id": "subheading_size_mobile",
+      "label": "Subheading Font Size – Mobile (px)",
+      "min": 12,
+      "max": 28,
+      "step": 1,
+      "default": 15
+    },
+    {
+      "type": "range",
+      "id": "subheading_line_height",
+      "label": "Line Height",
+      "min": 1.0,
+      "max": 2.5,
+      "step": 0.1,
+      "default": 1.6
+    },
+    {
+      "type": "range",
+      "id": "subheading_margin_bottom",
+      "label": "Space Below (px)",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "subheading_max_width",
+      "label": "Max Width (px)",
+      "min": 200,
+      "max": 900,
+      "step": 20,
+      "default": 600
+    },
+    {
+      "type": "header",
+      "content": "🔘 Buttons"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_button_1",
+      "label": "Show Primary Button",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "button_1_label",
+      "label": "Primary Button Label",
+      "default": "Get Your Reading"
+    },
+    {
+      "type": "url",
+      "id": "button_1_link",
+      "label": "Primary Button Link"
+    },
+    {
+      "type": "checkbox",
+      "id": "button_1_new_tab",
+      "label": "Open in New Tab",
+      "default": false
+    },
+    {
+      "type": "color",
+      "id": "btn_primary_bg_color",
+      "label": "Primary Button Background Color",
+      "default": "#0066cc"
+    },
+    {
+      "type": "color",
+      "id": "btn_primary_text_color",
+      "label": "Primary Button Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_button_2",
+      "label": "Show Secondary Button",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "button_2_label",
+      "label": "Secondary Button Label",
+      "default": "Learn More"
+    },
+    {
+      "type": "url",
+      "id": "button_2_link",
+      "label": "Secondary Button Link"
+    },
+    {
+      "type": "checkbox",
+      "id": "button_2_new_tab",
+      "label": "Open in New Tab",
+      "default": false
+    },
+    {
+      "type": "color",
+      "id": "btn_secondary_text_color",
+      "label": "Secondary Button Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "btn_secondary_border_color",
+      "label": "Secondary Button Border Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "btn_padding_v",
+      "label": "Button Padding Vertical (px)",
+      "min": 8,
+      "max": 32,
+      "step": 2,
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "btn_padding_h",
+      "label": "Button Padding Horizontal (px)",
+      "min": 12,
+      "max": 80,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "btn_border_radius",
+      "label": "Button Border Radius (px)",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "default": 50
+    },
+    {
+      "type": "range",
+      "id": "button_gap",
+      "label": "Gap Between Buttons (px)",
+      "min": 4,
+      "max": 40,
+      "step": 2,
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "buttons_margin_top",
+      "label": "Buttons Margin Top (px)",
+      "min": 0,
+      "max": 60,
+      "step": 4,
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "btn_font_size_desktop",
+      "label": "Button Font Size – Desktop (px)",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "default": 15
+    },
+    {
+      "type": "range",
+      "id": "btn_font_size_mobile",
+      "label": "Button Font Size – Mobile (px)",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "default": 14
+    },
+    {
+      "type": "checkbox",
+      "id": "btn_full_width_mobile",
+      "label": "Full Width Buttons on Mobile",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "📐 Layout & Spacing"
+    },
+    {
+      "type": "select",
+      "id": "content_alignment",
+      "label": "Content Alignment (Desktop)",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "content_max_width",
+      "label": "Content Max Width (px)",
+      "min": 300,
+      "max": 1400,
+      "step": 20,
+      "default": 700
+    },
+    {
+      "type": "range",
+      "id": "section_height_desktop",
+      "label": "Section Min Height – Desktop (px)",
+      "min": 100,
+      "max": 800,
+      "step": 10,
+      "default": 280
+    },
+    {
+      "type": "range",
+      "id": "section_height_mobile",
+      "label": "Section Min Height – Mobile (px)",
+      "min": 80,
+      "max": 600,
+      "step": 10,
+      "default": 200
+    },
+    {
+      "type": "range",
+      "id": "padding_top_desktop",
+      "label": "Padding Top – Desktop (px)",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_desktop",
+      "label": "Padding Bottom – Desktop (px)",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding_sides_desktop",
+      "label": "Padding Sides – Desktop (px)",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Padding Top – Mobile (px)",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Padding Bottom – Mobile (px)",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "padding_sides_mobile",
+      "label": "Padding Sides – Mobile (px)",
+      "min": 0,
+      "max": 60,
+      "step": 4,
+      "default": 20
+    }
+  ],
+  "eyebrow_size_desktop": {
+    "type": "range",
+    "id": "eyebrow_size_desktop",
+    "label": "Eyebrow Font Size – Desktop (px)",
+    "min": 10,
+    "max": 28,
+    "step": 1,
+    "default": 13
+  },
+  "presets": [
+    {
+      "name": "Email Readings Banner with Slider",
+      "category": "Image"
+    }
+  ]
+}
+{% endschema %}

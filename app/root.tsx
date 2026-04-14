@@ -74,7 +74,6 @@ export const links: LinksFunction = () => {
       rel: 'preconnect',
       href: 'https://shop.app',
     },
-    {rel: 'icon', type: 'image/svg+xml', href: favicon},
   ];
 };
 
@@ -143,6 +142,7 @@ function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const data = useRouteLoaderData<typeof loader>('root');
   const locale = data?.selectedLocale ?? DEFAULT_LOCALE;
+  const coverFavicon = data?.layout?.shop?.brand?.coverImage?.image?.url;
 
   return (
     <html lang={locale.language}>
@@ -153,6 +153,17 @@ function Layout({children}: {children?: React.ReactNode}) {
         <link rel="stylesheet" href={styles}></link>
         <Meta />
         <Links />
+        {coverFavicon ? (
+          <>
+            <link rel="icon" href={coverFavicon} />
+            <link rel="shortcut icon" href={coverFavicon} />
+          </>
+        ) : (
+          <>
+            <link rel="icon" type="image/svg+xml" href={favicon} />
+            <link rel="shortcut icon" href={favicon} />
+          </>
+        )}
       </head>
       <body>
         {data ? (
@@ -241,9 +252,17 @@ const LAYOUT_QUERY = `#graphql
       url
     }
     brand {
+      coverImage {
+        image {
+          url
+        }
+      }
       logo {
         image {
           url
+          altText
+          width
+          height
         }
       }
     }
@@ -274,10 +293,12 @@ const LAYOUT_QUERY = `#graphql
 ` as const;
 
 async function getLayoutData({storefront, env}: AppLoadContext) {
+  const headerMenuHandle = env.PUBLIC_HEADER_MENU_HANDLE || 'main-menu';
+  const footerMenuHandle = env.PUBLIC_FOOTER_MENU_HANDLE || 'footer';
   const data = await storefront.query(LAYOUT_QUERY, {
     variables: {
-      headerMenuHandle: 'main-menu',
-      footerMenuHandle: 'footer',
+      headerMenuHandle,
+      footerMenuHandle,
       language: storefront.i18n.language,
     },
   });
