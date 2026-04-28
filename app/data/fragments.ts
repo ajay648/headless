@@ -44,9 +44,16 @@ export const PRODUCT_CARD_FRAGMENT = `#graphql
     publishedAt
     handle
     vendor
-    variants(first: 1) {
+    options {
+      name
+      optionValues {
+        name
+      }
+    }
+    variants(first: 20) {
       nodes {
         id
+        title
         availableForSale
         image {
           url

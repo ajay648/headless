@@ -52,9 +52,13 @@ export async function loader({params, request, context}: LoaderFunctionArgs) {
     (filters, [key, value]) => {
       if (key.startsWith(FILTER_URL_PREFIX)) {
         const filterKey = key.substring(FILTER_URL_PREFIX.length);
-        filters.push({
-          [filterKey]: JSON.parse(value),
-        });
+        try {
+          filters.push({
+            [filterKey]: JSON.parse(value),
+          });
+        } catch (error) {
+          console.error('Invalid collection filter value', {key, value, error});
+        }
       }
       return filters;
     },
@@ -243,13 +247,20 @@ function ProductsLoadedOnScroll({
 
   return (
     <Grid layout="products" data-test="product-grid">
-      {nodes.map((product: any, i: number) => (
-        <ProductCard
-          key={product.id}
-          product={product}
-          loading={getImageLoadingPriority(i)}
-        />
-      ))}
+      {nodes.length > 0 ? (
+        nodes.map((product: any, i: number) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            loading={getImageLoadingPriority(i)}
+            quickAdd
+          />
+        ))
+      ) : (
+        <div className="col-span-full rounded-xl border border-primary/10 bg-primary/5 px-6 py-10 text-center">
+          <Text as="p">No products found in this collection.</Text>
+        </div>
+      )}
     </Grid>
   );
 }
@@ -358,7 +369,7 @@ function getSortValuesFromParam(sortParam: SortParam | null): {
       };
     default:
       return {
-        sortKey: 'RELEVANCE',
+        sortKey: 'MANUAL',
         reverse: false,
       };
   }

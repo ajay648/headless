@@ -1,12 +1,16 @@
-import type {HomepageFeaturedProductsQuery} from 'storefrontapi.generated';
+import type {ProductCardFragment} from 'storefrontapi.generated';
 import {Section} from '~/components/Text';
 import {ProductCard} from '~/components/ProductCard';
+import {Grid} from '~/components/Grid';
 
 const mockProducts = {
   nodes: new Array(12).fill(''),
 };
 
-type ProductSwimlaneProps = HomepageFeaturedProductsQuery & {
+type ProductSwimlaneProps = {
+  products?: {
+    nodes?: ProductCardFragment[];
+  };
   title?: string;
   count?: number;
 };
@@ -17,17 +21,24 @@ export function ProductSwimlane({
   count = 12,
   ...props
 }: ProductSwimlaneProps) {
+  const nodes = (products.nodes ?? []).slice(0, count);
+
   return (
     <Section heading={title} padding="y" {...props}>
-      <div className="swimlane hiddenScroll md:pb-8 md:scroll-px-8 lg:scroll-px-12 md:px-8 lg:px-12">
-        {products.nodes.map((product) => (
+      <Grid
+        layout="products"
+        items={4}
+        data-test="product-swimlane-grid"
+        className="px-6 md:px-8 lg:px-12"
+      >
+        {nodes.map((product) => (
           <ProductCard
             product={product}
             key={product.id}
-            className="snap-start w-80"
+            quickAdd
           />
         ))}
-      </div>
+      </Grid>
     </Section>
   );
 }

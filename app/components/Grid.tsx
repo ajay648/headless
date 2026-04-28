@@ -21,15 +21,15 @@ export function Grid({
     default: `grid-cols-1 ${items === 2 && 'md:grid-cols-2'}  ${
       items === 3 && 'sm:grid-cols-3'
     } ${items > 3 && 'md:grid-cols-3'} ${items >= 4 && 'lg:grid-cols-4'}`,
-    products: `grid-cols-2 ${items >= 3 && 'md:grid-cols-3'} ${
-      items >= 4 && 'lg:grid-cols-4'
+    products: `grid-cols-2 ${items >= 3 && 'sm:grid-cols-2 md:grid-cols-3'} ${
+      items >= 4 && 'xl:grid-cols-4'
     }`,
     auto: 'auto-cols-auto',
     blog: 'grid-cols-1 md:grid-cols-2',
   };
 
   const gaps = {
-    default: 'grid gap-2 gap-y-6 md:gap-4 lg:gap-6',
+    default: 'grid gap-x-4 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:gap-x-6 lg:gap-y-10',
     blog: 'grid gap-6',
   };
 

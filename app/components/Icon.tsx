@@ -197,6 +197,25 @@ export function IconSearch(props: IconProps) {
   );
 }
 
+export function IconChat(props: IconProps) {
+  return (
+    <Icon {...props} fill="transparent" stroke={props.stroke || 'currentColor'}>
+      <title>Chat</title>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.25"
+        d="M4.25 5.75A2.75 2.75 0 0 1 7 3h6a2.75 2.75 0 0 1 2.75 2.75v4.5A2.75 2.75 0 0 1 13 13H9.4l-2.72 2.39A.75.75 0 0 1 5.5 14.8V13H7A2.75 2.75 0 0 1 4.25 10.25v-4.5Z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeWidth="1.25"
+        d="M7.25 7.75h5.5M7.25 10.25h3.5"
+      />
+    </Icon>
+  );
+}
+
 export function IconCheck({
   stroke = 'currentColor',
   ...props

@@ -5,15 +5,21 @@ import {
 } from '@shopify/remix-oxygen';
 import {Suspense} from 'react';
 import {Await, useLoaderData} from '@remix-run/react';
-import {getSeoMeta} from '@shopify/hydrogen';
+import {flattenConnection, getSeoMeta} from '@shopify/hydrogen';
 
+import {BlogCarousel} from '~/components/BlogCarousel';
 import {Hero} from '~/components/Hero';
+import {
+  HomeBannerSlider,
+  type HomeBannerSlide,
+} from '~/components/HomeBannerSlider';
 import {FeaturedCollections} from '~/components/FeaturedCollections';
 import {ProductSwimlane} from '~/components/ProductSwimlane';
 import {MEDIA_FRAGMENT, PRODUCT_CARD_FRAGMENT} from '~/data/fragments';
 import {getHeroPlaceholder} from '~/lib/placeholders';
 import {seoPayload} from '~/lib/seo.server';
 import {routeHeaders} from '~/data/cache';
+import type {ArticleFragment} from 'storefrontapi.generated';
 
 export const headers = routeHeaders;
 
@@ -44,9 +50,13 @@ export async function loader(args: LoaderFunctionArgs) {
  * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
  */
 async function loadCriticalData({context, request}: LoaderFunctionArgs) {
-  const [{shop, hero}] = await Promise.all([
+  const [{shop, hero, homepageSlides, homepageSliderGroups}] = await Promise.all([
     context.storefront.query(HOMEPAGE_SEO_QUERY, {
-      variables: {handle: 'freestyle'},
+      variables: {
+        handle: 'freestyle',
+        country: context.storefront.i18n.country,
+        language: context.storefront.i18n.language,
+      },
     }),
     // Add other queries here, so that they are loaded in parallel
   ]);
@@ -54,6 +64,10 @@ async function loadCriticalData({context, request}: LoaderFunctionArgs) {
   return {
     shop,
     primaryHero: hero,
+    homepageSlides: [
+      ...mapHomepageSlides(homepageSlides?.nodes ?? []),
+      ...mapHomepageSliderGroups(homepageSliderGroups?.nodes ?? []),
+    ],
     seo: seoPayload.home({url: request.url}),
   };
 }
@@ -129,11 +143,55 @@ function loadDeferredData({context}: LoaderFunctionArgs) {
       return null;
     });
 
+  const homepageBlogs = context.storefront
+    .query(HOMEPAGE_BLOGS_QUERY, {
+      variables: {
+        blogHandle: 'journal',
+        language,
+      },
+    })
+    .then((response) => {
+      let blog = response.blog;
+
+      if (!blog) {
+        blog = response.blogs?.nodes?.[0] ?? null;
+      }
+
+      if (!blog?.articles) {
+        return null;
+      }
+
+      const articles = flattenConnection(blog.articles)
+        .filter(Boolean)
+        .map((article) => {
+          const {publishedAt} = article as ArticleFragment;
+          return {
+            ...(article as ArticleFragment),
+            publishedAt: new Intl.DateTimeFormat(`${language}-${country}`, {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            }).format(new Date(publishedAt!)),
+          };
+        });
+
+      return {
+        blogHandle: blog.handle,
+        articles,
+      };
+    })
+    .catch((error) => {
+      // eslint-disable-next-line no-console
+      console.error(error);
+      return null;
+    });
+
   return {
     featuredProducts,
     secondaryHero,
     featuredCollections,
     tertiaryHero,
+    homepageBlogs,
   };
 }
 
@@ -144,10 +202,12 @@ export const meta = ({matches}: MetaArgs<typeof loader>) => {
 export default function Homepage() {
   const {
     primaryHero,
+    homepageSlides,
     secondaryHero,
     tertiaryHero,
     featuredCollections,
     featuredProducts,
+    homepageBlogs,
   } = useLoaderData<typeof loader>();
 
   // TODO: skeletons vs placeholders
@@ -155,9 +215,11 @@ export default function Homepage() {
 
   return (
     <>
-      {primaryHero && (
+      {homepageSlides.length > 0 ? (
+        <HomeBannerSlider slides={homepageSlides} />
+      ) : primaryHero ? (
         <Hero {...primaryHero} height="full" top loading="eager" />
-      )}
+      ) : null}
 
       {featuredProducts && (
         <Suspense>
@@ -229,8 +291,131 @@ export default function Homepage() {
           </Await>
         </Suspense>
       )}
+
+      {homepageBlogs && (
+        <Suspense>
+          <Await resolve={homepageBlogs}>
+            {(response) => {
+              if (!response?.articles?.length || !response.blogHandle) {
+                return <></>;
+              }
+
+              return (
+                <BlogCarousel
+                  articles={response.articles}
+                  blogHandle={response.blogHandle}
+                  title="Latest Journal"
+                />
+              );
+            }}
+          </Await>
+        </Suspense>
+      )}
     </>
   );
+}
+
+function mapHomepageSlides(slides: HomepageSlideMetaobject[]) {
+  const mappedSlides: HomeBannerSlide[] = [];
+
+  for (const slide of slides) {
+    const getField = (key: string) =>
+      slide.fields?.find((field) => field?.key === key);
+
+    const getValue = (key: string) => getField(key)?.value ?? '';
+    const getImage = (key: string) => {
+      const reference = getField(key)?.reference;
+
+      if (reference?.__typename === 'MediaImage' && reference.image?.url) {
+        return reference.image;
+      }
+
+      return null;
+    };
+
+    const heading = getValue('heading') || getValue('title');
+    if (!heading) continue;
+
+    mappedSlides.push({
+      id: slide.id,
+      heading,
+      subheading: getValue('subheading') || getValue('byline') || undefined,
+      ctaText: getValue('cta_text') || getValue('button_text') || undefined,
+      ctaLink: getValue('cta_link') || getValue('button_link') || undefined,
+      image: getImage('image') || getImage('desktop_image'),
+      mobileImage: getImage('mobile_image'),
+    });
+  }
+
+  return mappedSlides;
+}
+
+type HomepageSlideMetaobject = {
+  id: string;
+  fields?: Array<{
+    key?: string | null;
+    value?: string | null;
+    reference?: {
+      __typename?: string;
+      image?: {
+        url: string;
+        altText?: string | null;
+        width?: number | null;
+        height?: number | null;
+      } | null;
+    } | null;
+  } | null> | null;
+};
+
+type HomepageSliderGroupMetaobject = {
+  id: string;
+  fields?: Array<{
+    key?: string | null;
+    value?: string | null;
+    references?: {
+      nodes?: Array<{
+        __typename?: string;
+        image?: {
+          url: string;
+          altText?: string | null;
+          width?: number | null;
+          height?: number | null;
+        } | null;
+      } | null> | null;
+    } | null;
+  } | null> | null;
+};
+
+function mapHomepageSliderGroups(groups: HomepageSliderGroupMetaobject[]) {
+  const slides: HomeBannerSlide[] = [];
+
+  for (const group of groups) {
+    const sliderField = group.fields?.find((field) => field?.key === 'slider');
+    const images =
+      sliderField?.references?.nodes?.filter(
+        (
+          node,
+        ): node is {
+          __typename?: string;
+          image: {
+            url: string;
+            altText?: string | null;
+            width?: number | null;
+            height?: number | null;
+          };
+        } => node?.__typename === 'MediaImage' && Boolean(node.image?.url),
+      ) ?? [];
+
+    images.forEach((image, index) => {
+      slides.push({
+        id: `${group.id}-${index}`,
+        image: image.image,
+        mobileImage: image.image,
+      });
+    });
+  }
+
+  return slides;
 }
 
 const COLLECTION_CONTENT_FRAGMENT = `#graphql
@@ -267,6 +452,48 @@ const HOMEPAGE_SEO_QUERY = `#graphql
   @inContext(country: $country, language: $language) {
     hero: collection(handle: $handle) {
       ...CollectionContent
+    }
+    homepageSlides: metaobjects(type: "homepage_slide", first: 8) {
+      nodes {
+        id
+        fields {
+          key
+          value
+          reference {
+            ... on MediaImage {
+              __typename
+              image {
+                url
+                altText
+                width
+                height
+              }
+            }
+          }
+        }
+      }
+    }
+    homepageSliderGroups: metaobjects(type: "home_page_slider", first: 4) {
+      nodes {
+        id
+        fields {
+          key
+          value
+          references(first: 12) {
+            nodes {
+              ... on MediaImage {
+                __typename
+                image {
+                  url
+                  altText
+                  width
+                  height
+                }
+              }
+            }
+          }
+        }
+      }
     }
     shop {
       name
@@ -318,6 +545,48 @@ export const FEATURED_COLLECTIONS_QUERY = `#graphql
           url
         }
       }
+    }
+  }
+` as const;
+
+const HOMEPAGE_BLOGS_QUERY = `#graphql
+  query homepageBlogs($blogHandle: String!, $language: LanguageCode)
+  @inContext(language: $language) {
+    blog(handle: $blogHandle) {
+      handle
+      articles(first: 8) {
+        edges {
+          node {
+            ...HomepageArticle
+          }
+        }
+      }
+    }
+    blogs(first: 1) {
+      nodes {
+        handle
+        articles(first: 8) {
+          edges {
+            node {
+              ...HomepageArticle
+            }
+          }
+        }
+      }
+    }
+  }
+
+  fragment HomepageArticle on Article {
+    handle
+    id
+    title
+    publishedAt
+    image {
+      id
+      altText
+      url
+      width
+      height
     }
   }
 ` as const;

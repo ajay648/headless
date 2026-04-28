@@ -33,6 +33,10 @@ import {AddToCartButton} from '~/components/AddToCartButton';
 import {Skeleton} from '~/components/Skeleton';
 import {ProductSwimlane} from '~/components/ProductSwimlane';
 import {ProductGallery} from '~/components/ProductGallery';
+import {
+  JudgeMePreviewBadge,
+  JudgeMeReviewWidget,
+} from '~/components/JudgeMe';
 import {IconCaret, IconCheck, IconClose} from '~/components/Icon';
 import {getExcerpt} from '~/lib/utils';
 import {seoPayload} from '~/lib/seo.server';
@@ -157,6 +161,10 @@ export default function Product() {
                 <Heading as="h1" className="whitespace-normal">
                   {title}
                 </Heading>
+                <JudgeMePreviewBadge
+                  productId={product.id}
+                  className="min-h-[1.5rem] text-sm"
+                />
                 {vendor && (
                   <Text className={'opacity-50 font-medium'}>{vendor}</Text>
                 )}
@@ -188,6 +196,11 @@ export default function Product() {
                   />
                 )}
               </div>
+              <JudgeMeReviewWidget
+                productId={product.id}
+                productTitle={product.title}
+                className="pt-2"
+              />
             </section>
           </div>
         </div>

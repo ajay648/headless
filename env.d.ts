@@ -31,6 +31,9 @@ declare global {
     PUBLIC_CUSTOMER_ACCOUNT_API_URL: string;
     PUBLIC_CHECKOUT_DOMAIN: string;
     SHOP_ID: string;
+    OPENAI_API_KEY?: string;
+    OPENAI_MODEL?: string;
+    PUBLIC_JUDGEME_SCRIPT_URL?: string;
   }
 }
 

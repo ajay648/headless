@@ -107,6 +107,9 @@ async function loadCriticalData({request, context}: LoaderFunctionArgs) {
   return {
     layout,
     seo,
+    publicStoreConfig: {
+      judgeMeScriptUrl: env.PUBLIC_JUDGEME_SCRIPT_URL || null,
+    },
     shop: getShopAnalytics({
       storefront,
       publicStorefrontId: env.PUBLIC_STOREFRONT_ID,
@@ -143,6 +146,7 @@ function Layout({children}: {children?: React.ReactNode}) {
   const data = useRouteLoaderData<typeof loader>('root');
   const locale = data?.selectedLocale ?? DEFAULT_LOCALE;
   const coverFavicon = data?.layout?.shop?.brand?.coverImage?.image?.url;
+  const judgeMeScriptUrl = data?.publicStoreConfig?.judgeMeScriptUrl;
 
   return (
     <html lang={locale.language}>
@@ -153,6 +157,9 @@ function Layout({children}: {children?: React.ReactNode}) {
         <link rel="stylesheet" href={styles}></link>
         <Meta />
         <Links />
+        {judgeMeScriptUrl ? (
+          <script async src={judgeMeScriptUrl}></script>
+        ) : null}
         {coverFavicon ? (
           <>
             <link rel="icon" href={coverFavicon} />
